@@ -1,0 +1,92 @@
+import { Room } from '@/types/floorPlan';
+import { getRoomColor } from '@/utils/floorPlanGenerator';
+
+interface FloorPlanVisualProps {
+  rooms: Room[];
+  floor: number;
+  compact?: boolean;
+}
+
+export function FloorPlanVisual({ rooms, floor, compact = false }: FloorPlanVisualProps) {
+  const floorRooms = rooms.filter(r => r.floor === floor);
+  
+  if (floorRooms.length === 0) return null;
+
+  // Calculate grid dimensions based on rooms
+  const maxX = Math.max(...floorRooms.map(r => r.x + r.width)) + 5;
+  const maxY = Math.max(...floorRooms.map(r => r.y + r.height)) + 5;
+  
+  const scale = compact ? 3 : 4;
+  const svgWidth = maxX * scale;
+  const svgHeight = maxY * scale;
+
+  return (
+    <div className="relative w-full overflow-hidden rounded-lg bg-muted/50 blueprint-grid">
+      <svg
+        viewBox={0 0 ${svgWidth} ${svgHeight}}
+        className="w-full h-auto"
+        style={{ maxHeight: compact ? '200px' : '300px' }}
+      >
+        {floorRooms.map((room) => {
+          const x = room.x * scale;
+          const y = room.y * scale;
+          const width = room.width * scale;
+          const height = room.height * scale;
+          const color = getRoomColor(room.type);
+
+          return (
+            <g key={room.id}>
+              {/* Room rectangle */}
+              <rect
+              x={x}
+                y={y}
+                width={width}
+                height={height}
+                fill={color}
+                fillOpacity={0.15}
+                stroke={color}
+                strokeWidth={compact ? 1 : 2}
+                rx={2}
+              />
+              {/* Room label */}
+              {!compact && (
+                <text
+                  x={x + width / 2}
+                  y={y + height / 2}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize={Math.min(width, height) * 0.15}
+                  fill={color}
+                  fontWeight="600"
+                  className="font-sans"
+                >
+                  {room.name}
+                </text>
+              )}
+              {/* Area label */}
+              {!compact && (
+                <text
+                  x={x + width / 2}
+                  y={y + height / 2 + Math.min(width, height) * 0.2}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize={Math.min(width, height) * 0.1}
+                  fill={color}
+                  fillOpacity={0.7}
+                  className="font-sans"
+                >
+                  {room.area} sq.ft.
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      
+      {/* Floor label */}
+      <div className="absolute top-2 left-2 px-2 py-1 bg-primary/90 text-primary-foreground text-xs font-semibold rounded">
+        Floor {floor}
+      </div>
+    </div>
+  );
+}
